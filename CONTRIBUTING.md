@@ -14,6 +14,15 @@ minimums or TransloaditKit leaves CocoaPods. Xcode 27 rejects those targets with
 build errors, so the flag alone does not make lint pass on that toolchain; see
 [CocoaPods publication](#cocoapods-publication).
 
+## API coverage
+
+`Tests/APICoverage/run.sh` compares the requests of every public method with Transloadit's
+[OpenAPI document](https://api2.transloadit.com/openapi.json) and with the known state in
+`Tests/APICoverage/baseline.txt`. A new public method needs an entry in
+`Tests/TransloaditKitTests/APICoverageTests.swift`. Run `Tests/APICoverage/run.sh --update` to
+update the baseline, and set `TRANSLOADIT_OPENAPI` to use a local copy of the document. A plain
+`swift test` skips this check.
+
 ## Releasing
 
 Release preparation and publication are separate steps. Prepare a PR that:
