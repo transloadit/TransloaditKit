@@ -16,7 +16,7 @@ final class MyUploader: ObservableObject {
     let transloadit: Transloadit
     
     init(backgroundUploader: Bool = false) {
-        let credentials = Transloadit.Credentials(key: "nOumdyAazaiVnkLDLBiERm0gEmIeeIeW", secret: "FfL2HOBEBxyXIp7zsXZguCMjuaIwhWkVqshF48lB")
+        let credentials = Transloadit.Credentials(key: "YOUR_TRANSLOADIT_KEY", secret: "YOUR_TRANSLOADIT_SECRET")
 
         if backgroundUploader {
             self.transloadit = Transloadit(credentials: credentials, sessionConfiguration: .background(withIdentifier: "com.transloadit.bg_sample"))
@@ -27,7 +27,7 @@ final class MyUploader: ObservableObject {
     }
     
     func upload2(_ urls: [URL]) {
-        let templateID = "1a84d2f1f2584f92981bda285bbc4e84"
+        let templateID = "YOUR_TEMPLATE_ID"
         
         transloadit.createAssembly(templateId: templateID, andUpload: urls, customFields: ["hello": "world"]) { result in
             switch result {
