@@ -27,7 +27,7 @@ final class MyUploader: ObservableObject {
     }
     
     func upload2(_ urls: [URL]) {
-        let templateID = "1a84d2f1f2584f92981bda285bbc4e84"
+        let templateID = "YOUR_TEMPLATE_ID"
         
         transloadit.createAssembly(templateId: templateID, andUpload: urls, customFields: ["hello": "world"]) { result in
             switch result {
