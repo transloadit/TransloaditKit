@@ -124,12 +124,14 @@ final class TransloaditAPIHeaderTests: XCTestCase {
     ) throws {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [MockURLProtocol.self]
+        configuration.httpAdditionalHeaders = ["X-Test-Header": "preserved"]
         let client = Transloadit(
             credentials: .init(key: "test-key", secret: "test-secret"),
             sessionConfiguration: configuration
         )
         try? client.reset()
         let (files, assembly) = try Network.prepareForUploadingFiles(data: Data("Hello".utf8))
+        defer { files.forEach { try? FileManager.default.removeItem(at: $0) } }
         let delegate = TransloadItMockDelegate()
         let uploaded = expectation(description: "Files uploaded")
         uploaded.expectedFulfillmentCount = files.count
@@ -150,7 +152,9 @@ final class TransloaditAPIHeaderTests: XCTestCase {
         XCTAssertGreaterThan(requests.filter { $0.httpMethod == "PATCH" }.count, 0)
         for request in requests {
             XCTAssertEqual(request.value(forHTTPHeaderField: "Transloadit-Client"), expectedClientHeader)
+            XCTAssertEqual(request.value(forHTTPHeaderField: "X-Test-Header"), "preserved")
         }
+        XCTAssertNil(configuration.httpAdditionalHeaders?["Transloadit-Client"], "The app's configuration must not change")
     }
 
     private func prepareResponse(for url: URL, method: String, data: Data) {
