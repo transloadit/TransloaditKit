@@ -116,7 +116,7 @@ public final class Transloadit {
             }
         )
         self.storageDir = storageDir
-        self.tusSessionConfig = session.configuration.copy(withIdentifier: "com.transloadit.tus.bg")
+        self.tusSessionConfig = session.configuration.copyForUploads()
         self.tusUploadChunkSize = tusUploadChunkSize
     }
 
@@ -147,7 +147,7 @@ public final class Transloadit {
             }
         )
         self.storageDir = storageDir
-        self.tusSessionConfig = sessionConfiguration.copy(withIdentifier: "com.transloadit.tus.bg")
+        self.tusSessionConfig = sessionConfiguration.copyForUploads()
         self.tusUploadChunkSize = tusUploadChunkSize
     }
 
@@ -180,7 +180,7 @@ public final class Transloadit {
             signatureGenerator: signatureGenerator
         )
         self.storageDir = storageDir
-        self.tusSessionConfig = sessionConfiguration.copy(withIdentifier: "com.transloadit.tus.bg")
+        self.tusSessionConfig = sessionConfiguration.copyForUploads()
         self.tusUploadChunkSize = tusUploadChunkSize
     }
 
@@ -286,10 +286,6 @@ public final class Transloadit {
       customFields: [String: String] = [:],
       completion: @escaping (Result<Assembly, TransloaditError>) -> Void
     )  -> TransloaditPoller {
-        func makeMetadata(assembly: Assembly) -> [String: String] {
-            [:]
-        }
-
         let poller = TransloaditPoller(transloadit: self, didFinish: { [weak self] in
             guard let self = self else { return }
             self.pollers.remove(for: files)
@@ -311,7 +307,7 @@ public final class Transloadit {
                 try self.tusClient.uploadFiles(
                     filePaths: files,
                     uploadURL: assembly.tusURL,
-                    customHeaders: makeMetadata(assembly: assembly),
+                    customHeaders: [:],
                     context: ["assembly": assembly.description, "fieldname": "file-input", "assembly_url": assembly.url.absoluteString]
                 )
 
@@ -359,10 +355,6 @@ public final class Transloadit {
       customFields: [String: String] = [:],
       completion: @escaping (Result<Assembly, TransloaditError>) -> Void
     )  -> TransloaditPoller {
-        func makeMetadata(assembly: Assembly) -> [String: String] {
-            [:]
-        }
-
         let poller = TransloaditPoller(transloadit: self, didFinish: { [weak self] in
             guard let self = self else { return }
             self.pollers.remove(for: files)
@@ -384,7 +376,7 @@ public final class Transloadit {
                     try self.tusClient.uploadFiles(
                         filePaths: files,
                         uploadURL: assembly.tusURL,
-                        customHeaders: makeMetadata(assembly: assembly),
+                        customHeaders: [:],
                         context: ["assembly": assembly.description, "fieldname": "file-input", "assembly_url": assembly.url.absoluteString]
                     )
 

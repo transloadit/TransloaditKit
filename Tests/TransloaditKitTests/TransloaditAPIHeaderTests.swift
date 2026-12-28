@@ -107,6 +107,56 @@ final class TransloaditAPIHeaderTests: XCTestCase {
         wait(for: [completed], timeout: 3)
     }
 
+    func testUploadsWithStepsSendClientHeader() throws {
+        try checkUploads { client, files, completion in
+            client.createAssembly(steps: [], andUpload: files, completion: completion)
+        }
+    }
+
+    func testUploadsWithTemplateSendClientHeader() throws {
+        try checkUploads { client, files, completion in
+            client.createAssembly(templateId: "test-template", andUpload: files, completion: completion)
+        }
+    }
+
+    private func checkUploads(
+        create: (Transloadit, [URL], @escaping (Result<Assembly, TransloaditError>) -> Void) -> TransloaditPoller
+    ) throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        configuration.httpAdditionalHeaders = ["X-Test-Header": "preserved"]
+        let client = Transloadit(
+            credentials: .init(key: "test-key", secret: "test-secret"),
+            sessionConfiguration: configuration
+        )
+        try? client.reset()
+        let (files, assembly) = try Network.prepareForUploadingFiles(data: Data("Hello".utf8))
+        defer { files.forEach { try? FileManager.default.removeItem(at: $0) } }
+        let delegate = TransloadItMockDelegate()
+        let uploaded = expectation(description: "Files uploaded")
+        uploaded.expectedFulfillmentCount = files.count
+        delegate.finishUploadExpectation = uploaded
+        client.fileDelegate = delegate
+
+        _ = create(client, files) { result in
+            if case .failure(let error) = result {
+                XCTFail("Creating an assembly failed: \(error)")
+            }
+        }
+        wait(for: [uploaded], timeout: 3)
+
+        let requests = MockURLProtocol.queue.sync {
+            MockURLProtocol.receivedRequests.filter { $0.url != URL(string: "https://api2.transloadit.com/assemblies") }
+        }
+        XCTAssertEqual(requests.filter { $0.httpMethod == "POST" && $0.url == assembly.tusURL }.count, files.count)
+        XCTAssertGreaterThan(requests.filter { $0.httpMethod == "PATCH" }.count, 0)
+        for request in requests {
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Transloadit-Client"), expectedClientHeader)
+            XCTAssertEqual(request.value(forHTTPHeaderField: "X-Test-Header"), "preserved")
+        }
+        XCTAssertNil(configuration.httpAdditionalHeaders?["Transloadit-Client"], "The app's configuration must not change")
+    }
+
     private func prepareResponse(for url: URL, method: String, data: Data) {
         let expectedClientHeader = self.expectedClientHeader
         MockURLProtocol.prepareResponse(for: url, method: method) { headers in

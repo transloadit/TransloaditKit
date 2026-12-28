@@ -33,4 +33,14 @@ extension URLSessionConfiguration {
             return self.copy() as! URLSessionConfiguration
         }
     }
+
+    /// A copy for TUS uploads. The client header is set here and not per upload, because TUSKit stores the headers of
+    /// an upload. A resumed upload would otherwise send the SDK version that started it.
+    func copyForUploads() -> URLSessionConfiguration {
+        let configuration = copy(withIdentifier: "com.transloadit.tus.bg")
+        var headers = configuration.httpAdditionalHeaders ?? [:]
+        headers["Transloadit-Client"] = TransloaditAPI.clientHeader
+        configuration.httpAdditionalHeaders = headers
+        return configuration
+    }
 }
