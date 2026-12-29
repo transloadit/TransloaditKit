@@ -286,9 +286,9 @@ public final class Transloadit {
       customFields: [String: String] = [:],
       completion: @escaping (Result<Assembly, TransloaditError>) -> Void
     )  -> TransloaditPoller {
-        let poller = TransloaditPoller(transloadit: self, didFinish: { [weak self] in
+        let poller = TransloaditPoller(transloadit: self, didFinish: { [weak self] poller in
             guard let self = self else { return }
-            self.pollers.remove(for: files)
+            self.pollers.remove(poller, for: files)
         })
 
         if let existingPoller = self.pollers.get(for: files), existingPoller === poller {
@@ -355,9 +355,9 @@ public final class Transloadit {
       customFields: [String: String] = [:],
       completion: @escaping (Result<Assembly, TransloaditError>) -> Void
     )  -> TransloaditPoller {
-        let poller = TransloaditPoller(transloadit: self, didFinish: { [weak self] in
+        let poller = TransloaditPoller(transloadit: self, didFinish: { [weak self] poller in
             guard let self = self else { return }
-            self.pollers.remove(for: files)
+            self.pollers.remove(poller, for: files)
         })
 
         if let existingPoller = self.pollers.get(for: files), existingPoller === poller {
@@ -520,9 +520,12 @@ class TransloaditPollers {
         }
     }
 
-    func remove(for files: [URL]) {
+    /// Keeps a newer poller for the same files.
+    func remove(_ poller: TransloaditPoller, for files: [URL]) {
         syncQueue.sync {
-            self.pollers[files] = nil
+            if self.pollers[files] === poller {
+                self.pollers[files] = nil
+            }
         }
     }
 

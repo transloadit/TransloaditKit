@@ -2,10 +2,15 @@
 
 ## Next
 
+* Fixed the year of signature expiry dates. In the last days of December, signatures could be valid for one year too long.
+* Requests to create an Assembly are no longer kept on the device after they are sent. The kept files contained the Auth Key, the signature, the Assembly instructions and your custom fields. They did not contain the Auth Secret or your users' files. Files left by earlier versions are removed the next time the app creates an Assembly, once they are a day old.
+  If your app puts personal data in custom fields, please upgrade.
 * Added the MIT `LICENSE` file referenced by the CocoaPods specification.
 * Raised the minimum supported versions to iOS 15.0 and macOS 12.0 in CocoaPods and Swift Package Manager, matching the targets used to validate 3.6.0 with Xcode 27. Aligned the example app's target with iOS 15.0. Apps supporting older OS versions must stay on 3.6.0 or earlier.
 * Removed an unused session configuration binding and its compiler warning.
 * File uploads now send the `Transloadit-Client` header too, so we can see the SDK version when you report a problem with an upload.
+* Fixed `createAssembly(steps:)` dropping `customFields`, and `waitForProcessing()` never returning for canceled or aborted Assemblies; it now throws a `TransloaditPollerError`. Calling it more than once no longer hangs.
+* Fixed Assemblies being rejected when Steps or fields contain text outside ASCII, such as `ë` or emoji.
 
 ## 3.6.0
 

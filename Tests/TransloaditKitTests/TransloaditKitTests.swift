@@ -66,6 +66,33 @@ class TransloaditKitTests: XCTestCase {
         waitForExpectations(timeout: 3.0, handler: nil)
     }
     
+    func testCreateAssembly_With_Steps_Sends_Custom_Fields() throws {
+        let configuration = URLSessionConfiguration.default
+        configuration.protocolClasses = [MockURLProtocol.self]
+
+        var receivedParams: String?
+        let client = Transloadit(apiKey: "I am a key", sessionConfiguration: configuration, signatureGenerator: { params, completion in
+            receivedParams = params
+            completion(.success("signed:" + params))
+        })
+
+        Network.prepareAssemblyResponse(assembly: Fixtures.makeAssembly())
+        let serverFinishedExpectation = expectation(description: "Waiting for createAssembly to be called")
+        client.createAssembly(steps: [resizeStep], customFields: ["user_id": "42"]) { result in
+            if case .failure(let error) = result {
+                XCTFail("Could not create the Assembly: \(error)")
+            }
+            serverFinishedExpectation.fulfill()
+        }
+
+        waitForExpectations(timeout: 3.0, handler: nil)
+
+        let paramsData = Data(try XCTUnwrap(receivedParams).utf8)
+        let params = try XCTUnwrap(JSONSerialization.jsonObject(with: paramsData) as? [String: Any])
+        XCTAssertEqual(params["fields"] as? [String: String], ["user_id": "42"])
+        XCTAssertNotNil((params["steps"] as? [String: Any])?["resize"])
+    }
+    
     // MARK: - File uploading
     func testCreateAssembly_Without_Uploading() throws {
         let serverAssembly = Fixtures.makeAssembly()

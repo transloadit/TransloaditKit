@@ -30,7 +30,8 @@ Swift client for http://transloadit.com called TransloaditKit. Mac and iOS compa
   s.ios.deployment_target = '15.0'
   s.osx.deployment_target  = '12.0'
 
-  s.source_files = 'Sources/TransloaditKit/**/*'
+  s.source_files = 'Sources/TransloaditKit/**/*.swift'
+  s.resource_bundles = { 'Transloadit' => ['Sources/TransloaditKit/PrivacyInfo.xcprivacy'] }
 
   s.dependency 'TUSKit', '~> 3.6.0'
 
