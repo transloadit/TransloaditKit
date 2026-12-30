@@ -2,6 +2,8 @@ import Foundation
 
 extension TransloaditAPI: URLSessionDataDelegate {
     public func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        removeBodyFile(of: task)
+        
         guard let completionHandler = callbacks.get(for: task) else {
             return
         }

@@ -24,7 +24,7 @@ final class TransloaditAPI: NSObject {
     private let basePath = URL(string: "https://api2.transloadit.com")!
 
     // Keep this version in sync with Transloadit.podspec when releasing; header tests enforce it.
-    static let clientHeader = "transloaditkit:3.6.0"
+    static let clientHeader = "transloaditkit:3.7.0"
     
     enum Endpoint: String {
         case assemblies = "/assemblies"
@@ -32,13 +32,20 @@ final class TransloaditAPI: NSObject {
     
     let configuration: URLSessionConfiguration
     private let delegateQueue: OperationQueue?
-    private lazy var session: URLSession = {
+    private(set) lazy var session: URLSession = {
         return URLSession(configuration: configuration, delegate: self, delegateQueue: delegateQueue)
     }()
     
-    static private let formatter: DateFormatter = {
+    private static let firstUse = Date()
+    private static let bodyFileExtension = "uploadData"
+    
+    /// Holds the bodies of requests that are being sent.
+    var bodyDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        .appendingPathComponent("uploads")
+    
+    static let expiryFormatter: DateFormatter = {
         let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "YYYY/MM/dd HH:mm:s+00:00"
+        dateFormatter.dateFormat = "yyyy/MM/dd HH:mm:s+00:00"
         dateFormatter.locale = Locale(identifier: "en_US_POSIX")
         dateFormatter.timeZone = TimeZone(abbreviation: "UTC")
         return dateFormatter
@@ -54,6 +61,7 @@ final class TransloaditAPI: NSObject {
         self.configuration = session.configuration.copy(withIdentifier: "com.transloadit.bg")
         self.delegateQueue = session.delegateQueue
         self.signatureGenerator = signatureGenerator
+        _ = Self.firstUse
         super.init()
     }
     
@@ -62,6 +70,7 @@ final class TransloaditAPI: NSObject {
         self.configuration = sessionConfiguration
         self.delegateQueue = nil
         self.signatureGenerator = signatureGenerator
+        _ = Self.firstUse
         super.init()
     }
     
@@ -90,8 +99,9 @@ final class TransloaditAPI: NSObject {
       customFields: [String: String],
       completion: @escaping (Result<Assembly, TransloaditAPIError>) -> Void
     ) {
-        let params = [
-            "steps": steps.toDictionary
+        let params: [String: Any] = [
+            "steps": steps.toDictionary,
+            "fields": customFields
         ]
         
         createAssembly(
@@ -140,7 +150,9 @@ final class TransloaditAPI: NSObject {
                         }
                     }
                 }), for: task)
+                task.taskDescription = httpBody.lastPathComponent
                 task.resume()
+                self.removeOldBodyFiles()
             }
         }
 
@@ -233,7 +245,7 @@ final class TransloaditAPI: NSObject {
         
         // Time to allow uploads after signing.
         let secondsInDay: Double = 86400
-        let dateTime: String = type(of: self).formatter.string(from: Date().addingTimeInterval(secondsInDay))
+        let dateTime: String = type(of: self).expiryFormatter.string(from: Date().addingTimeInterval(secondsInDay))
        
         let authObject = ["key": credentials.key, "expires": dateTime]
         params["auth"] = authObject
@@ -269,9 +281,7 @@ final class TransloaditAPI: NSObject {
         
     
     private func writeBodyData(_ data: Data) throws -> URL {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let bodyDirectory = appSupport.appendingPathComponent("uploads")
-        let dataFile = bodyDirectory.appendingPathComponent(UUID().uuidString + ".uploadData")
+        let dataFile = bodyDirectory.appendingPathComponent("\(UUID().uuidString).\(Self.bodyFileExtension)")
         
         if !FileManager.default.fileExists(atPath: bodyDirectory.path) {
             try FileManager.default.createDirectory(at: bodyDirectory, withIntermediateDirectories: true, attributes: nil)
@@ -280,6 +290,50 @@ final class TransloaditAPI: NSObject {
         try data.write(to: dataFile)
         
         return dataFile
+    }
+    
+    /// Removes the body of a finished request. This also works for a background request that an earlier run of the app
+    /// started, because the system keeps `taskDescription`.
+    func removeBodyFile(of task: URLSessionTask) {
+        guard task is URLSessionUploadTask, let name = task.taskDescription, Self.isBodyFile(name) else { return }
+        try? FileManager.default.removeItem(at: bodyDirectory.appendingPathComponent(name))
+    }
+    
+    private static func isBodyFile(_ name: String) -> Bool {
+        let name = name as NSString
+        return name.pathExtension == bodyFileExtension && UUID(uuidString: name.deletingPathExtension) != nil
+    }
+    
+    /// Removes request bodies that were left behind, for example because the app was closed during a request.
+    /// Requests expire after a day, so older files have no use, unless a background request still waits.
+    /// Files made since the app started are left alone, because another client may still use them.
+    /// A request in another background session that has waited more than a day can fail after a restart; the app can
+    /// create the Assembly again.
+    func removeOldBodyFiles(completion: @escaping () -> Void = {}) {
+        let limit = min(Self.firstUse, Date().addingTimeInterval(-86400))
+        session.getAllTasks { [bodyDirectory] tasks in
+            let uploads = tasks.filter { $0 is URLSessionUploadTask }
+            let namesInUse = Set(uploads.compactMap(\.taskDescription))
+            // Tasks from earlier versions don't tell which file they use.
+            guard uploads.allSatisfy({ $0.taskDescription != nil }) else { return completion() }
+
+            DispatchQueue.global(qos: .utility).async {
+                defer { completion() }
+                let keys: Set<URLResourceKey> = [.creationDateKey, .isRegularFileKey]
+                let files = try? FileManager.default.contentsOfDirectory(
+                    at: bodyDirectory,
+                    includingPropertiesForKeys: Array(keys)
+                )
+                for file in files ?? [] where !namesInUse.contains(file.lastPathComponent) {
+                    guard Self.isBodyFile(file.lastPathComponent),
+                          let values = try? file.resourceValues(forKeys: keys),
+                          values.isRegularFile == true,
+                          let created = values.creationDate,
+                          created < limit else { continue }
+                    try? FileManager.default.removeItem(at: file)
+                }
+            }
+        }
     }
     
     func fetchStatus(assemblyURL: URL, completion: @escaping (Result<AssemblyStatus, TransloaditAPIError>) -> Void) {
@@ -365,7 +419,8 @@ extension String {
 
     func hmac(key: String) -> String {
         var digest = [UInt8](repeating: 0, count: Int(CC_SHA384_DIGEST_LENGTH))
-        CCHmac(CCHmacAlgorithm(kCCHmacAlgSHA384), key, key.count, self, self.count, &digest)
+        // The lengths are in bytes, not in characters.
+        CCHmac(CCHmacAlgorithm(kCCHmacAlgSHA384), key, key.utf8.count, self, utf8.count, &digest)
         let data = Data(digest)
         return data.map { String(format: "%02hhx", $0) }.joined()
     }
