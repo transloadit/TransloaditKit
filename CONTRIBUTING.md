@@ -12,7 +12,7 @@ pod lib lint Transloadit.podspec --allow-warnings
 3.6.0's published podspec (iOS 10.0 / macOS 10.11), until TUSKit publishes newer
 minimums or TransloaditKit leaves CocoaPods. Xcode 27 rejects those targets with
 build errors, so the flag alone does not make lint pass on that toolchain; see
-[CocoaPods publication](#cocoapods-publication).
+[CocoaPods](#cocoapods).
 
 ## Releasing
 
@@ -66,57 +66,15 @@ confirm `git rev-parse 3.6.0^{commit}` matches the preparation commit. Rerun the
 block with the `git tag -a` line omitted. If the release already exists, inspect
 it with `gh release view 3.6.0` instead of recreating it.
 
-### CocoaPods publication
+### CocoaPods
 
-Publication requires Kevin's approval after the release preparation PR is merged.
+CocoaPods trunk is [read-only](https://blog.cocoapods.org/CocoaPods-Specs-Repo/), so
+3.6.0 is the last version there. Apps that use CocoaPods install newer versions
+from the Git tag, as shown in the README. Keep `Transloadit.podspec` working and
+update the tag in the README with each release.
 
-Use a macOS machine with Xcode and CocoaPods installed. A pod owner must run
-`pod trunk register` with their pod-owner email address on that machine and
-confirm the session through the verification email. Run `pod trunk me` to
-confirm the session is verified and lists `Transloadit` before pushing.
+[TUSKit 3.6.0](https://github.com/tus/TUSKit/blob/3.7.0/CHANGELOG.md) is the last
+version of our dependency on CocoaPods. Its podspec declares iOS 10.0 and macOS
+10.11, which Xcode 27 rejects.
 
-The [3.6.0 release on trunk](https://trunk.cocoapods.org/api/v1/pods/Transloadit/versions/3.6.0)
-was published with CocoaPods 1.17.0 and Xcode 27.0. That release predates the
-license and deployment-target fixes. Future releases declare iOS 15.0 and macOS
-12.0 as their minimum supported versions.
-
-TUSKit 3.6.0 is the latest release on CocoaPods;
-[3.7.0 removed CocoaPods support](https://github.com/tus/TUSKit/blob/3.7.0/CHANGELOG.md).
-The `--allow-warnings` exception applies only to its published podspec's obsolete
-iOS 10.0 / macOS 10.11 deployment targets, until TUSKit publishes newer minimums
-or TransloaditKit leaves CocoaPods. Xcode 27 treats those targets as build errors,
-so publication still needs a compatible toolchain or a dependency fix; accepting
-the limitation for merging PR #50 does not authorize publication.
-
-For a new release, replace both placeholders below with the version and commit
-from its merged preparation PR. Use a clean repository checkout on a macOS
-machine with Xcode and CocoaPods, and continue only if validation succeeds:
-
-```sh
-cd ~/code/TransloaditKit && (
-  set -e
-  pod trunk me
-  RELEASE_VERSION=REPLACE_WITH_RELEASE_VERSION
-  RELEASE_COMMIT=REPLACE_WITH_RELEASE_COMMIT
-  test -z "$(git status --porcelain=v1)"
-  git fetch origin main --tags
-  git checkout --detach "$RELEASE_VERSION"
-  test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
-  pod lib lint Transloadit.podspec --allow-warnings
-  pod trunk push Transloadit.podspec --allow-warnings
-)
-```
-
-The 3.6.0 push returned GitHub commit API timeouts despite completing publication.
-Run `pod trunk info Transloadit` and confirm the version is absent before retrying
-an interrupted push.
-
-After a successful push, confirm the version is listed on trunk:
-
-```sh
-pod trunk info Transloadit
-git switch main
-```
-
-A release is complete when its tag, GitHub release, and CocoaPods trunk version
-are all published.
+A release is complete when its tag and GitHub release are published.

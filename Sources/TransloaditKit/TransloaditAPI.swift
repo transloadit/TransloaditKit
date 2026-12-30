@@ -24,7 +24,7 @@ final class TransloaditAPI: NSObject {
     private let basePath = URL(string: "https://api2.transloadit.com")!
 
     // Keep this version in sync with Transloadit.podspec when releasing; header tests enforce it.
-    static let clientHeader = "transloaditkit:3.6.0"
+    static let clientHeader = "transloaditkit:3.7.0"
     
     enum Endpoint: String {
         case assemblies = "/assemblies"
@@ -306,8 +306,9 @@ final class TransloaditAPI: NSObject {
     
     /// Removes request bodies that were left behind, for example because the app was closed during a request.
     /// Requests expire after a day, so older files have no use, unless a background request still waits.
-    /// Files made since the app started are left alone, because another client may still use them. A client with another
-    /// background session can lose the body of an older request, but the API would refuse that request as expired.
+    /// Files made since the app started are left alone, because another client may still use them.
+    /// A request in another background session that has waited more than a day can fail after a restart; the app can
+    /// create the Assembly again.
     func removeOldBodyFiles(completion: @escaping () -> Void = {}) {
         let limit = min(Self.firstUse, Date().addingTimeInterval(-86400))
         session.getAllTasks { [bodyDirectory] tasks in
