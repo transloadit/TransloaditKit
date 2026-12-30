@@ -72,6 +72,45 @@ final class TransloaditPollerTests: XCTestCase {
         wait(for: [failed], timeout: 5)
     }
 
+    func testRetryingFromTheCallbackAfterTheClientIsReleasedDoesNotRecurse() {
+        let poller = TransloaditPoller(transloadit: transloadit, didFinish: { _ in })
+        transloadit = nil
+
+        let finished = expectation(description: "Waiting for the last error")
+        var depth = 0
+        var maximumDepth = 0
+        var attempts = 0
+        func poll() {
+            depth += 1
+            maximumDepth = max(maximumDepth, depth)
+            poller.pollAssemblyStatus { _ in
+                attempts += 1
+                if attempts < 10 { poll() } else { finished.fulfill() }
+            }
+            depth -= 1
+        }
+        poller.assemblyURL = Fixtures.makeAssembly().url
+        poll()
+
+        wait(for: [finished], timeout: 5)
+        XCTAssertEqual(maximumDepth, 1)
+    }
+
+    func testFinishesWhenTheStatusCannotBeFetched() {
+        let url = Fixtures.makeAssembly().url
+        MockURLProtocol.prepareResponse(for: url, method: "GET") { _ in
+            MockURLProtocol.Response(status: 200, headers: [:], data: Data("no JSON".utf8))
+        }
+        let finished = expectation(description: "Waiting for the end of polling")
+        let poller = TransloaditPoller(transloadit: transloadit, didFinish: { _ in finished.fulfill() })
+        poller.assemblyURL = url
+        poller.pollAssemblyStatus { result in
+            if case .success = result { XCTFail("Expected an error") }
+        }
+
+        wait(for: [finished], timeout: 5)
+    }
+
     func testFinishedPollerKeepsNewerPollerForTheSameFiles() {
         let files = [URL(fileURLWithPath: "/tmp/file")]
         let pollers = TransloaditPollers()

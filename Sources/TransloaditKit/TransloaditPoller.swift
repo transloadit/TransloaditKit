@@ -87,31 +87,35 @@ public final class TransloaditPoller {
 
     private func startPollingIfNeeded() {
         let url: URL? = syncQueue.sync {
-            guard !isPolling, statusListener != nil || !waiters.isEmpty, let pollingURL else { return nil }
+            guard !isPolling, statusListener != nil || !waiters.isEmpty, let url = pollingURL else { return nil }
             isPolling = true
-            return pollingURL
+            return url
         }
         
-        if let url { pollStatus(assemblyURL: url) }
+        if let url = url { pollStatus(assemblyURL: url) }
     }
     
     /// Keep fetching the status until the assembly is finished or the status can't be fetched.
     /// - Parameter assemblyURL: The url to check for the status
     private func pollStatus(assemblyURL: URL) {
         guard let transloadIt = transloadIt else {
-            deliver(.failure(.couldNotFetchStatus(underlyingError: TransloaditAPIError.apiIsNil)), isLast: true)
+            // Not directly, because a listener may start again right away.
+            DispatchQueue.main.async {
+                self.deliver(.failure(.couldNotFetchStatus(underlyingError: TransloaditAPIError.apiIsNil)), isLast: true)
+            }
             return
         }
 
         // Keeps the poller alive until the last result.
         transloadIt.fetchStatus(assemblyURL: assemblyURL) { result in
             let status = (try? result.get())?.processingStatus
-            let isFinished = status == .completed || status == .canceled || status == .aborted
-            self.deliver(result, isLast: isFinished || status == nil)
+            // Polling also ends if the status can't be fetched.
+            let isLast = status == nil || status == .completed || status == .canceled || status == .aborted
+            self.deliver(result, isLast: isLast)
             
-            if isFinished {
+            if isLast {
                 self.didFinish(self)
-            } else if status != nil {
+            } else {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) {
                     self.pollStatus(assemblyURL: assemblyURL)
                 }
