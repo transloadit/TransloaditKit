@@ -67,6 +67,29 @@ class TransloaditKitTests: XCTestCase {
     }
     
     func testCreateAssembly_With_Steps_Sends_Custom_Fields() throws {
+        let params = try signedParams { client, completion in
+            client.createAssembly(steps: [resizeStep], customFields: ["user_id": "42"], completion: completion)
+        }
+        XCTAssertEqual(params["fields"] as? [String: String], ["user_id": "42"])
+        XCTAssertNotNil((params["steps"] as? [String: Any])?["resize"])
+    }
+
+    func testCreateAssembly_With_Steps_Sends_Nothing_Else_Without_Custom_Fields() throws {
+        let params = try signedParams { client, completion in
+            client.createAssembly(steps: [resizeStep], completion: completion)
+        }
+        XCTAssertEqual(Set(params.keys), ["auth", "steps"])
+
+        let uploadParams = try signedParams { client, completion in
+            client.createAssembly(steps: [resizeStep], andUpload: [], completion: completion)
+        }
+        XCTAssertEqual(Set(uploadParams.keys), ["auth", "steps"])
+    }
+
+    /// Returns the params that the signature generator receives.
+    private func signedParams(
+        create: (Transloadit, @escaping (Result<Assembly, TransloaditError>) -> Void) -> Void
+    ) throws -> [String: Any] {
         let configuration = URLSessionConfiguration.default
         configuration.protocolClasses = [MockURLProtocol.self]
 
@@ -78,19 +101,16 @@ class TransloaditKitTests: XCTestCase {
 
         Network.prepareAssemblyResponse(assembly: Fixtures.makeAssembly())
         let serverFinishedExpectation = expectation(description: "Waiting for createAssembly to be called")
-        client.createAssembly(steps: [resizeStep], customFields: ["user_id": "42"]) { result in
+        create(client) { result in
             if case .failure(let error) = result {
                 XCTFail("Could not create the Assembly: \(error)")
             }
             serverFinishedExpectation.fulfill()
         }
-
         waitForExpectations(timeout: 3.0, handler: nil)
 
         let paramsData = Data(try XCTUnwrap(receivedParams).utf8)
-        let params = try XCTUnwrap(JSONSerialization.jsonObject(with: paramsData) as? [String: Any])
-        XCTAssertEqual(params["fields"] as? [String: String], ["user_id": "42"])
-        XCTAssertNotNil((params["steps"] as? [String: Any])?["resize"])
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: paramsData) as? [String: Any])
     }
     
     // MARK: - File uploading

@@ -24,7 +24,7 @@ final class TransloaditAPI: NSObject {
     private let basePath = URL(string: "https://api2.transloadit.com")!
 
     // Keep this version in sync with Transloadit.podspec when releasing; header tests enforce it.
-    static let clientHeader = "transloaditkit:3.7.0"
+    static let clientHeader = "transloaditkit:3.7.1"
     
     enum Endpoint: String {
         case assemblies = "/assemblies"
@@ -99,10 +99,11 @@ final class TransloaditAPI: NSObject {
       customFields: [String: String],
       completion: @escaping (Result<Assembly, TransloaditAPIError>) -> Void
     ) {
-        let params: [String: Any] = [
-            "steps": steps.toDictionary,
-            "fields": customFields
-        ]
+        var params: [String: Any] = ["steps": steps.toDictionary]
+        // Left out if empty, because a server that signs the params may accept only what it expects.
+        if !customFields.isEmpty {
+            params["fields"] = customFields
+        }
         
         createAssembly(
             params: params,

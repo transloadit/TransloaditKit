@@ -2,6 +2,12 @@
 
 ## Next
 
+## 3.7.1
+
+* Assemblies with Steps but without custom fields no longer send an empty `fields` object. 3.7.0 added it to the params that your app or your server signs, so a server that only accepts the params it expects could refuse them.
+* The Podfile example for Xcode 27 in the README now changes only TUSKit.
+* CocoaPods no longer accepts new versions, so this version is not in its registry. If you use CocoaPods, please add `:git` and `:tag` to the pod in your Podfile, as described in the README, or switch to Swift Package Manager.
+
 ## 3.7.0
 
 * Raised the minimum supported versions to iOS 15.0 and macOS 12.0 in CocoaPods and Swift Package Manager, matching the targets used to validate 3.6.0 with Xcode 27. Aligned the example app's target with iOS 15.0. Apps supporting older OS versions must stay on 3.6.0 or earlier.
