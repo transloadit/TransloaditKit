@@ -44,7 +44,7 @@ final class TransloaditAPIHeaderTests: XCTestCase {
     func testCreateAssemblySendsClientHeader() {
         let assembly = Fixtures.makeAssembly()
         prepareResponse(
-            for: URL(string: "https://api2.transloadit.com/assemblies")!,
+            for: Network.creationURL,
             method: "POST",
             data: Fixtures.makeAssemblyResponse(assembly: assembly)
         )
@@ -146,7 +146,7 @@ final class TransloaditAPIHeaderTests: XCTestCase {
         wait(for: [uploaded], timeout: 3)
 
         let requests = MockURLProtocol.queue.sync {
-            MockURLProtocol.receivedRequests.filter { $0.url != URL(string: "https://api2.transloadit.com/assemblies") }
+            MockURLProtocol.receivedRequests.filter { $0.url != Network.creationURL }
         }
         XCTAssertEqual(requests.filter { $0.httpMethod == "POST" && $0.url == assembly.tusURL }.count, files.count)
         XCTAssertGreaterThan(requests.filter { $0.httpMethod == "PATCH" }.count, 0)

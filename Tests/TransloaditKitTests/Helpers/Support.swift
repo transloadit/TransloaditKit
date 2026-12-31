@@ -39,6 +39,8 @@ enum Files {
 
 enum Network {
     
+    static let creationURL = URL(string: "https://api2.transloadit.com/assemblies?redirect=false")!
+    
     @discardableResult
     static func prepareForUploadingFiles(data: Data) throws -> ([URL], Assembly) {
         let files = try Files.storeFiles(data: data, 2)
@@ -51,8 +53,7 @@ enum Network {
     }
     
     static func prepareAssemblyResponse(assembly: Assembly) {
-        let url = URL(string: "https://api2.transloadit.com/assemblies")!
-        MockURLProtocol.prepareResponse(for: url, method: "POST") { _ in
+        MockURLProtocol.prepareResponse(for: creationURL, method: "POST") { _ in
             MockURLProtocol.Response(status: 200, headers: [:], data: Fixtures.makeAssemblyResponse(assembly: assembly))
         }
     }
@@ -66,8 +67,7 @@ enum Network {
     }
     
     static func prepareForFailingAssemblyResponse() {
-        let url = URL(string: "https://api2.transloadit.com/assemblies")!
-        MockURLProtocol.prepareResponse(for: url, method: "POST") { _ in
+        MockURLProtocol.prepareResponse(for: creationURL, method: "POST") { _ in
             MockURLProtocol.Response(status: 400, headers: [:], data: nil)
         }
     }

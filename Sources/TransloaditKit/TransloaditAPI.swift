@@ -196,7 +196,11 @@ final class TransloaditAPI: NSObject {
     
     private func assemblyURLRequest(boundary: String) throws -> URLRequest {
         let path = basePath.appendingPathComponent(Endpoint.assemblies.rawValue)
-        var request: URLRequest = URLRequest(url: path, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 30)
+        // Otherwise the API answers with a redirect if the Template contains a redirect_url.
+        var components = URLComponents(url: path, resolvingAgainstBaseURL: false)
+        components?.queryItems = [URLQueryItem(name: "redirect", value: "false")]
+        guard let url = components?.url else { throw URLError(.badURL) }
+        var request: URLRequest = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 30)
         
         let headers = [
             "Content-Type": String(format: "multipart/form-data; boundary=%@", boundary),

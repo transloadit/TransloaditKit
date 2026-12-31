@@ -117,6 +117,27 @@ final class RedirectTests: XCTestCase {
         XCTAssertFalse(try follows("https://a.example", "http://a.example"))
     }
 
+    /// Answers like the API: with a redirect to the redirect_url of the Template, unless the query turns it off.
+    func testCreatesAnAssemblyIfTheTemplateContainsARedirectURL() throws {
+        let page = try makeServer { _ in .init(body: Data("<html></html>".utf8)) }
+        let server = try makeServer { request in
+            if request.path == "/assemblies?redirect=false" { return Self.answer }
+            return .init(status: 302, headers: ["Location": page.url(host: "127.0.0.1", "/page").absoluteString])
+        }
+        XCTAssertTrue(succeeds(.create, on: server, with: .ephemeral))
+        XCTAssertEqual(server.requests.map(\.method), ["POST"])
+        XCTAssertEqual(page.requests.count, 0)
+    }
+
+    func testAnswersWithoutAnAssemblyAreErrors() throws {
+        for body in ["", "{}", "null", "[]", "<html></html>", #"{"ok": "ASSEMBLY_COMPLETED"}"#] {
+            let server = try makeServer { _ in .init(body: Data(body.utf8)) }
+            for call in Call.allCases {
+                XCTAssertFalse(succeeds(call, on: server, with: .ephemeral), "\(call) \(body)")
+            }
+        }
+    }
+
     func testComparesHosts() {
         func isSame(_ from: String, _ to: String) -> Bool {
             TransloaditAPI.isSameHost(URL(string: from), URL(string: to))
