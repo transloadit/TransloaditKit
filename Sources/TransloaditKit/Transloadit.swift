@@ -465,6 +465,22 @@ public final class Transloadit {
     }
 }
 
+extension Transloadit.Credentials: CustomStringConvertible, CustomReflectable {
+    /// Does not contain the secret, so that it can be printed.
+    public var description: String {
+        "Credentials(key: \"\(key)\", secret: \(secretDescription))"
+    }
+
+    /// Used by `dump`.
+    public var customMirror: Mirror {
+        Mirror(self, children: ["key": key, "secret": secretDescription], displayStyle: .struct)
+    }
+
+    private var secretDescription: String {
+        secret == nil ? "nil" : "hidden"
+    }
+}
+
 extension Transloadit: TUSClientDelegate {
 
     public func didStartUpload(id: UUID, context: [String : String]?, client: TUSClient) {
