@@ -2,6 +2,13 @@
 
 ## Next
 
+## 3.8.0
+
+* API calls no longer follow redirects to another host. Creating and canceling an Assembly follow no redirects at all.
+  With a background configuration, the system follows redirects by itself. The SDK then reports an error if the answer comes from another host.
+* Starting an Assembly now works if the Template contains a `redirect_url`.
+* Printing `Transloadit.Credentials` no longer shows the secret.
+
 ## 3.7.1
 
 * Assemblies with Steps but without custom fields no longer send an empty `fields` object. 3.7.0 added it to the params that your app or your server signs, so a server that only accepts the params it expects could refuse them.

@@ -16,15 +16,17 @@ enum TransloaditAPIError: Error {
     case assemblyError(String)
     case incompleteServerResponse
     case apiIsNil
+    case unexpectedRedirect
 }
 
 /// The `TransloaditAPI` class makes API calls, such as creating assemblies or checking an assembly's status.
 final class TransloaditAPI: NSObject {
     
-    private let basePath = URL(string: "https://api2.transloadit.com")!
+    /// Only changed in unit tests.
+    var basePath = URL(string: "https://api2.transloadit.com")!
 
     // Keep this version in sync with Transloadit.podspec when releasing; header tests enforce it.
-    static let clientHeader = "transloaditkit:3.7.1"
+    static let clientHeader = "transloaditkit:3.8.0"
     
     enum Endpoint: String {
         case assemblies = "/assemblies"
@@ -194,7 +196,11 @@ final class TransloaditAPI: NSObject {
     
     private func assemblyURLRequest(boundary: String) throws -> URLRequest {
         let path = basePath.appendingPathComponent(Endpoint.assemblies.rawValue)
-        var request: URLRequest = URLRequest(url: path, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 30)
+        // Otherwise the API answers with a redirect if the Template contains a redirect_url.
+        var components = URLComponents(url: path, resolvingAgainstBaseURL: false)
+        components?.queryItems = [URLQueryItem(name: "redirect", value: "false")]
+        guard let url = components?.url else { throw URLError(.badURL) }
+        var request: URLRequest = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 30)
         
         let headers = [
             "Content-Type": String(format: "multipart/form-data; boundary=%@", boundary),
