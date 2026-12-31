@@ -5,7 +5,7 @@
 ## 3.8.0
 
 * API calls no longer follow redirects to another host. Creating and canceling an Assembly follow no redirects at all.
-  With a background configuration, the system follows every redirect. The SDK then ignores an answer from another host and reports an error.
+  With a background configuration, the system follows redirects by itself. The SDK then reports an error if the answer comes from another host.
 * Starting an Assembly now works if the Template contains a `redirect_url`.
 * Printing `Transloadit.Credentials` no longer shows the secret.
 
