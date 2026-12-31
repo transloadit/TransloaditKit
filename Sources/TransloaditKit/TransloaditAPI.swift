@@ -16,12 +16,14 @@ enum TransloaditAPIError: Error {
     case assemblyError(String)
     case incompleteServerResponse
     case apiIsNil
+    case unexpectedRedirect
 }
 
 /// The `TransloaditAPI` class makes API calls, such as creating assemblies or checking an assembly's status.
 final class TransloaditAPI: NSObject {
     
-    private let basePath = URL(string: "https://api2.transloadit.com")!
+    /// Only changed in unit tests.
+    var basePath = URL(string: "https://api2.transloadit.com")!
 
     // Keep this version in sync with Transloadit.podspec when releasing; header tests enforce it.
     static let clientHeader = "transloaditkit:3.7.1"
