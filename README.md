@@ -9,7 +9,7 @@ An **iOS** and **macOS** integration for [Transloadit](https://transloadit.com)'
 CocoaPods no longer accepts new versions in its registry. Install the current version from this repository:
 
 ```ruby
-pod 'Transloadit', :git => 'https://github.com/transloadit/TransloaditKit.git', :tag => '3.7.1'
+pod 'Transloadit', :git => 'https://github.com/transloadit/TransloaditKit.git', :tag => '3.8.0'
 ```
 
 Xcode 27 rejects the old deployment target of our dependency TUSKit. If you see that error, raise it in your Podfile:

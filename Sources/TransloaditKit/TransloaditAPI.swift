@@ -26,7 +26,7 @@ final class TransloaditAPI: NSObject {
     var basePath = URL(string: "https://api2.transloadit.com")!
 
     // Keep this version in sync with Transloadit.podspec when releasing; header tests enforce it.
-    static let clientHeader = "transloaditkit:3.7.1"
+    static let clientHeader = "transloaditkit:3.8.0"
     
     enum Endpoint: String {
         case assemblies = "/assemblies"
